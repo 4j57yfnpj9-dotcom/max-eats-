@@ -16,6 +16,7 @@ import { GeneratedRecipesProvider } from './src/context/GeneratedRecipesContext'
 import { NotificationsProvider } from './src/context/NotificationsContext';
 import { UserProfileProvider } from './src/context/UserProfileContext';
 import { GroceryListProvider } from './src/context/GroceryListContext';
+import { MealPlanProvider } from './src/context/MealPlanContext';
 
 // Keep the native splash screen visible while fonts are still downloading.
 SplashScreen.preventAutoHideAsync();
@@ -51,10 +52,13 @@ export default function App() {
           <NotificationsProvider>
             <UserProfileProvider>
               <GroceryListProvider>
-                <NavigationContainer>
-                  <TabNavigator />
-                </NavigationContainer>
-                <StatusBar style="dark" />
+                <MealPlanProvider>
+                  <NavigationContainer>
+                    <TabNavigator />
+                  </NavigationContainer>
+                  {/* Light icons (clock, battery) because every screen is dark. */}
+                  <StatusBar style="light" />
+                </MealPlanProvider>
               </GroceryListProvider>
             </UserProfileProvider>
           </NotificationsProvider>

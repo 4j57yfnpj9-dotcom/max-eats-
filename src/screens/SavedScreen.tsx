@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { RootTabParamList } from '../navigation/TabNavigator';
-import { lightTheme, fontFamily, spacing } from '../theme';
+import { darkTheme, fontFamily, spacing } from '../theme';
 import { recipes } from '../data/recipes';
 import { useFavorites } from '../context/FavoritesContext';
 import { useGeneratedRecipes } from '../context/GeneratedRecipesContext';
@@ -31,7 +31,7 @@ export function SavedScreen() {
 
         {hasNothingSaved ? (
           <View style={styles.emptyState}>
-            <Ionicons name="heart-outline" size={40} color={lightTheme.textMuted} />
+            <Ionicons name="heart-outline" size={40} color={darkTheme.textMuted} />
             <Text style={styles.emptyTitle}>Nothing saved yet</Text>
             <Text style={styles.emptySubtitle}>
               Tap the heart on any recipe or restaurant to save it here.
@@ -47,7 +47,7 @@ export function SavedScreen() {
                     <RecipeCard
                       key={recipe.id}
                       recipe={recipe}
-                      theme={lightTheme}
+                      theme={darkTheme}
                       onPress={() =>
                         navigation.navigate('Home', {
                           screen: 'RecipeDetail',
@@ -68,7 +68,7 @@ export function SavedScreen() {
                     <RestaurantCard
                       key={restaurant.id}
                       restaurant={restaurant}
-                      theme={lightTheme}
+                      theme={darkTheme}
                       onPress={() =>
                         navigation.navigate('Explore', {
                           screen: 'RestaurantDetail',
@@ -90,7 +90,7 @@ export function SavedScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: lightTheme.background,
+    backgroundColor: darkTheme.background,
   },
   content: {
     padding: spacing.lg,
@@ -98,12 +98,12 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fontFamily.headingBold,
     fontSize: 26,
-    color: lightTheme.text,
+    color: darkTheme.text,
   },
   sectionTitle: {
     fontFamily: fontFamily.headingBold,
     fontSize: 18,
-    color: lightTheme.text,
+    color: darkTheme.text,
     marginTop: spacing.xl,
     marginBottom: spacing.md,
   },
@@ -119,12 +119,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontFamily: fontFamily.headingBold,
     fontSize: 18,
-    color: lightTheme.text,
+    color: darkTheme.text,
   },
   emptySubtitle: {
     fontFamily: fontFamily.body,
     fontSize: 14,
-    color: lightTheme.textMuted,
+    color: darkTheme.textMuted,
     textAlign: 'center',
   },
 });

@@ -4,6 +4,7 @@ import { RecipeDetailScreen } from '../screens/RecipeDetailScreen';
 import { RecipeListScreen } from '../screens/RecipeListScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { GroceryListScreen } from '../screens/GroceryListScreen';
+import { MealPlanScreen } from '../screens/MealPlanScreen';
 import { MealCategory, Tag } from '../data/recipes';
 
 // The Home tab's own navigation history — separate from the Tab Navigator.
@@ -15,6 +16,7 @@ export type HomeStackParamList = {
   RecipeList: { title: string; category?: MealCategory; tags?: Tag[]; query?: string };
   Notifications: undefined;
   GroceryList: undefined;
+  MealPlan: undefined;
 };
 
 const Stack = createNativeStackNavigator<HomeStackParamList>();
@@ -27,6 +29,7 @@ export function HomeStackNavigator() {
       <Stack.Screen name="RecipeList" component={RecipeListScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="GroceryList" component={GroceryListScreen} />
+      <Stack.Screen name="MealPlan" component={MealPlanScreen} />
     </Stack.Navigator>
   );
 }

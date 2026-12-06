@@ -16,6 +16,8 @@ import { Chip } from '../components/Chip';
 import { HomeStackParamList } from '../navigation/HomeStackNavigator';
 import { RootTabParamList } from '../navigation/TabNavigator';
 import { useNotifications } from '../context/NotificationsContext';
+import { useMealPlan, TOTAL_SLOTS } from '../context/MealPlanContext';
+import { PressableScale } from '../components/PressableScale';
 
 // Composite because this screen needs to navigate both within its own Home
 // stack (RecipeDetail, RecipeList, Notifications) and out to sibling tabs
@@ -50,6 +52,7 @@ function getQuickPickIcon(tag: Tag, color: string) {
 export function HomeScreen() {
   const navigation = useNavigation<HomeScreenNavigationProp>();
   const { unreadCount } = useNotifications();
+  const { plannedCount } = useMealPlan();
   const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [menuVisible, setMenuVisible] = useState(false);
@@ -78,6 +81,7 @@ export function HomeScreen() {
     },
     { label: 'Saved', icon: 'bookmark-outline', onPress: () => navigation.navigate('Saved') },
     { label: 'Notifications', icon: 'notifications-outline', onPress: () => navigation.navigate('Notifications') },
+    { label: 'Meal Plan', icon: 'calendar-outline', onPress: () => navigation.navigate('MealPlan') },
     { label: 'Grocery List', icon: 'cart-outline', onPress: () => navigation.navigate('GroceryList') },
   ];
 
@@ -172,6 +176,29 @@ export function HomeScreen() {
             }
           />
         </View>
+
+        {/* "Plan your week" entry card, with a progress bar for the week. */}
+        <PressableScale onPress={() => navigation.navigate('MealPlan')} style={styles.planCard}>
+          <View style={styles.planIcon}>
+            <Ionicons name="calendar" size={22} color={darkTheme.accentBright} />
+          </View>
+          <View style={styles.planText}>
+            <Text style={styles.planTitle}>
+              {plannedCount === 0 ? 'Plan your week' : 'Your week'}
+            </Text>
+            <Text style={styles.planSubtitle}>
+              {plannedCount === 0
+                ? 'Breakfast, lunch and dinner — in one tap'
+                : `${plannedCount} of ${TOTAL_SLOTS} meals planned`}
+            </Text>
+            <View style={styles.planTrack}>
+              <View
+                style={[styles.planFill, { width: `${(plannedCount / TOTAL_SLOTS) * 100}%` }]}
+              />
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={darkTheme.textMuted} />
+        </PressableScale>
 
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Quick Picks</Text>
@@ -316,6 +343,50 @@ const styles = StyleSheet.create({
   },
   heroWrap: {
     marginTop: spacing.lg,
+  },
+  planCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.card,
+    backgroundColor: darkTheme.card,
+    borderColor: darkTheme.border,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  planIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: darkTheme.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  planText: {
+    flex: 1,
+  },
+  planTitle: {
+    fontFamily: fontFamily.headingBold,
+    fontSize: 17,
+    color: darkTheme.text,
+  },
+  planSubtitle: {
+    fontFamily: fontFamily.body,
+    fontSize: 13,
+    color: darkTheme.textMuted,
+    marginTop: 2,
+  },
+  planTrack: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(237, 237, 226, 0.08)',
+    marginTop: spacing.sm,
+    overflow: 'hidden',
+  },
+  planFill: {
+    height: '100%',
+    backgroundColor: darkTheme.accentBright,
   },
   sectionTitle: {
     fontFamily: fontFamily.headingBold,
