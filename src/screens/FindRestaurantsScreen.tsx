@@ -57,12 +57,12 @@ function sortRestaurants(list: Restaurant[], sortBy: SortOption | null) {
 
 function describeFallback(reason: FallbackReason) {
   if (reason === 'web') {
-    return "Live results aren't available in the web preview — showing sample restaurants.";
+    return 'Sample restaurants — live search works in the mobile app.';
   }
   if (reason === 'no-key') {
-    return 'Showing sample restaurants. Add a Yelp API key to see real results near you.';
+    return 'Sample restaurants — add a Foursquare key for live results.';
   }
-  return "Couldn't load live restaurants right now — showing sample restaurants.";
+  return "Couldn't reach live results — showing sample restaurants.";
 }
 
 export function FindRestaurantsScreen() {
@@ -78,7 +78,7 @@ export function FindRestaurantsScreen() {
 
   const [locationLabel, setLocationLabel] = useState('Cincinnati, OH');
   // What's actually searched — device coordinates, or free text the user
-  // typed and submitted. Yelp geocodes a text location itself, so this only
+  // typed and submitted. Foursquare finds a text location itself, so this only
   // changes on an explicit user action (GPS button, or submitting the field)
   // and never as a side effect of a search finishing.
   const [searchTarget, setSearchTarget] = useState<SearchLocation>(CINCINNATI);
@@ -258,7 +258,10 @@ export function FindRestaurantsScreen() {
         </View>
 
         {usingSampleData && (
-          <Text style={styles.fallbackNote}>{describeFallback(fallbackReason)}</Text>
+          <View style={styles.fallbackBanner}>
+            <Ionicons name="information-circle-outline" size={16} color={darkTheme.accentBright} />
+            <Text style={styles.fallbackNote}>{describeFallback(fallbackReason)}</Text>
+          </View>
         )}
 
         <RestaurantMap restaurants={filteredRestaurants} theme={darkTheme} />
@@ -340,6 +343,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: darkTheme.card,
+    borderColor: darkTheme.border,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -365,11 +370,22 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.md,
   },
-  fallbackNote: {
-    fontFamily: fontFamily.body,
-    fontSize: 12,
-    color: darkTheme.textMuted,
+  // A soft, friendly banner instead of plain gray text.
+  fallbackBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: darkTheme.accentSoft,
+    borderRadius: radius.button,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     marginTop: spacing.md,
+  },
+  fallbackNote: {
+    flex: 1,
+    fontFamily: fontFamily.body,
+    fontSize: 13,
+    color: darkTheme.text,
   },
   list: {
     gap: spacing.md,

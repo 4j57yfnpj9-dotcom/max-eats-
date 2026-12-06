@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Recipe } from '../data/recipes';
 import { Theme, fontFamily, radius, spacing } from '../theme';
 import { Card } from './Card';
+import { PressableScale } from './PressableScale';
 import { Badge } from './Badge';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import { useFavorites } from '../context/FavoritesContext';
@@ -19,7 +20,7 @@ export function RecipeCard({ recipe, theme, onPress }: RecipeCardProps) {
   const subtitle = recipe.subtitle ?? `${recipe.tags[0]} • ${recipe.minutes} min`;
 
   return (
-    <Pressable onPress={onPress} disabled={!onPress}>
+    <PressableScale onPress={onPress}>
       <Card theme={theme}>
       {recipe.image ? (
         <Image source={recipe.image} style={styles.image} resizeMode="cover" />
@@ -66,7 +67,7 @@ export function RecipeCard({ recipe, theme, onPress }: RecipeCardProps) {
         </Pressable>
       </View>
       </Card>
-    </Pressable>
+    </PressableScale>
   );
 }
 

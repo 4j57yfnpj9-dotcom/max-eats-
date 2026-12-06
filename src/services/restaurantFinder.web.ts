@@ -6,9 +6,8 @@ type SearchLocation =
 
 type SearchParams = SearchLocation & { openNow?: boolean };
 
-// Yelp Fusion's API has no CORS headers, so it can't be called directly from
-// a browser — there's no way around this without a backend proxy, which this
-// project doesn't have. FindRestaurantsScreen / RestaurantDetailScreen catch
+// Calling Google Places straight from a browser would expose the API key to
+// anyone who opens the page, so web needs a small backend first (not built yet). FindRestaurantsScreen / RestaurantDetailScreen catch
 // this and fall back to whatever sample/known data they already have.
 export async function searchRestaurants(_params: SearchParams): Promise<Restaurant[]> {
   throw new Error('Live restaurant search is not available on web.');

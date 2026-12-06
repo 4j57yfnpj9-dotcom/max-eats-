@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { PressableScale } from './PressableScale';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { ExploreCategory } from '../data/categories';
@@ -12,7 +13,7 @@ type CategoryCardProps = {
 
 export function CategoryCard({ category, theme, onPress }: CategoryCardProps) {
   return (
-    <Pressable onPress={onPress} style={[styles.base, { backgroundColor: theme.imagePlaceholder }]}>
+    <PressableScale onPress={onPress} style={[styles.base, { backgroundColor: theme.imagePlaceholder }]}>
       {category.image ? (
         <Image source={category.image} style={styles.image} resizeMode="cover" />
       ) : (
@@ -27,7 +28,7 @@ export function CategoryCard({ category, theme, onPress }: CategoryCardProps) {
         <Text style={styles.label}>{category.label}</Text>
         <Text style={styles.count}>{category.recipeCount} recipes</Text>
       </LinearGradient>
-    </Pressable>
+    </PressableScale>
   );
 }
 

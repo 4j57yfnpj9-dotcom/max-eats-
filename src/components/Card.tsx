@@ -10,7 +10,7 @@ type CardProps = ViewProps & {
 export function Card({ theme, style, children, ...rest }: CardProps) {
   return (
     <View
-      style={[styles.base, { backgroundColor: theme.card }, style]}
+      style={[styles.base, { backgroundColor: theme.card, borderColor: theme.border }, style]}
       {...rest}
     >
       {children}
@@ -22,5 +22,12 @@ const styles = StyleSheet.create({
   base: {
     borderRadius: radius.card,
     padding: spacing.md,
+    // Depth: a hairline edge plus a soft shadow lifts the card off the page.
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
 });

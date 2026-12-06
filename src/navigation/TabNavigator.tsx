@@ -7,7 +7,7 @@ import { ExploreStackNavigator, ExploreStackParamList } from './ExploreStackNavi
 import { ProfileStackNavigator, ProfileStackParamList } from './ProfileStackNavigator';
 import { SavedScreen } from '../screens/SavedScreen';
 import { AddMealScreen } from '../screens/AddMealScreen';
-import { lightTheme, fontFamily } from '../theme';
+import { darkTheme, palette, fontFamily } from '../theme';
 
 // Lets screens outside the Home/Explore/Profile stacks (e.g. Saved) navigate
 // into them — `navigation.navigate('Home', { screen: 'RecipeDetail', params: {...} })`.
@@ -27,7 +27,7 @@ function FloatingAddButton({ onPress }: BottomTabBarButtonProps) {
   return (
     <Pressable onPress={onPress} style={styles.addButtonWrap}>
       <View style={styles.addButton}>
-        <Ionicons name="add" size={28} color={lightTheme.card} />
+        <Ionicons name="add" size={28} color={palette.forestGreen} />
       </View>
     </Pressable>
   );
@@ -38,8 +38,8 @@ export function TabNavigator() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: lightTheme.accent,
-        tabBarInactiveTintColor: lightTheme.textMuted,
+        tabBarActiveTintColor: darkTheme.accentBright,
+        tabBarInactiveTintColor: darkTheme.textMuted,
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabLabel,
       }}
@@ -93,9 +93,12 @@ export function TabNavigator() {
 }
 
 const styles = StyleSheet.create({
+  // Dark to match the app's screens, with a hairline on top to separate it
+  // from the content scrolling underneath.
   tabBar: {
-    backgroundColor: lightTheme.card,
-    borderTopWidth: 0,
+    backgroundColor: darkTheme.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: darkTheme.border,
     height: 68,
     paddingBottom: 10,
     paddingTop: 8,
@@ -113,7 +116,10 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: lightTheme.accent,
+    backgroundColor: darkTheme.accentBright,
+    // A ring in the background color makes the button look "cut out" of the bar.
+    borderWidth: 4,
+    borderColor: darkTheme.background,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',

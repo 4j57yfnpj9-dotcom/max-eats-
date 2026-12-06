@@ -3,7 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Restaurant } from '../data/restaurants';
 import { Theme, fontFamily, radius, spacing } from '../theme';
 import { Card } from './Card';
-import { ImagePlaceholder } from './ImagePlaceholder';
+import { PressableScale } from './PressableScale';
+import { RestaurantMonogram } from './RestaurantMonogram';
 import { useFavorites } from '../context/FavoritesContext';
 
 type RestaurantCardProps = {
@@ -17,13 +18,13 @@ export function RestaurantCard({ restaurant, theme, onPress }: RestaurantCardPro
   const isFavorite = isRestaurantFavorite(restaurant.id);
 
   return (
-    <Pressable onPress={onPress} disabled={!onPress}>
+    <PressableScale onPress={onPress}>
     <Card theme={theme} style={styles.card}>
       <View style={styles.thumbnail}>
         {restaurant.image ? (
           <Image source={restaurant.image} style={styles.thumbnailImage} resizeMode="cover" />
         ) : (
-          <ImagePlaceholder theme={theme} style={styles.thumbnailImage} />
+          <RestaurantMonogram name={restaurant.name} />
         )}
       </View>
 
@@ -46,22 +47,24 @@ export function RestaurantCard({ restaurant, theme, onPress }: RestaurantCardPro
         </Text>
 
         <View style={styles.metaRow}>
-          <View style={styles.ratingRow}>
-            <Ionicons name="star" size={13} color={theme.starGold} />
-            <Text style={[styles.meta, { color: theme.text }]}>
-              {restaurant.rating.toFixed(1)}
-            </Text>
-            <Text style={[styles.meta, { color: theme.textMuted }]}>
-              ({restaurant.reviewCount})
-            </Text>
-          </View>
+          {restaurant.rating > 0 && (
+            <View style={styles.ratingRow}>
+              <Ionicons name="star" size={13} color={theme.starGold} />
+              <Text style={[styles.meta, { color: theme.text }]}>
+                {restaurant.rating.toFixed(1)}
+              </Text>
+              <Text style={[styles.meta, { color: theme.textMuted }]}>
+                ({restaurant.reviewCount})
+              </Text>
+            </View>
+          )}
           <Text style={[styles.meta, { color: theme.textMuted }]}>
             {restaurant.distanceMiles} mi
           </Text>
         </View>
       </View>
     </Card>
-    </Pressable>
+    </PressableScale>
   );
 }
 

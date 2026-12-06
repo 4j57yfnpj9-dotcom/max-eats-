@@ -7,7 +7,7 @@ import { ExploreStackParamList } from '../navigation/ExploreStackNavigator';
 import { Restaurant } from '../data/restaurants';
 import { getRestaurantDetails } from '../services/restaurantFinder';
 import { darkTheme, fontFamily, radius, spacing } from '../theme';
-import { ImagePlaceholder } from '../components/ImagePlaceholder';
+import { RestaurantMonogram } from '../components/RestaurantMonogram';
 import { InfoPill } from '../components/InfoPill';
 import { useFavorites } from '../context/FavoritesContext';
 
@@ -27,7 +27,8 @@ export function RestaurantDetailScreen() {
     let cancelled = false;
     getRestaurantDetails(params.restaurant.id)
       .then((details) => {
-        if (!cancelled) setRestaurant(details);
+        // Keep the distance from the search — details don't include it.
+        if (!cancelled) setRestaurant({ ...details, distanceMiles: params.restaurant.distanceMiles });
       })
       .catch(() => {
         if (!cancelled) setDetailsUnavailable(true);
@@ -50,8 +51,8 @@ export function RestaurantDetailScreen() {
     Linking.openURL(`tel:${restaurant.phone.replace(/[^0-9+]/g, '')}`);
   }
 
-  function openOnYelp() {
-    if (restaurant.yelpUrl) Linking.openURL(restaurant.yelpUrl);
+  function openWebsite() {
+    if (restaurant.website) Linking.openURL(restaurant.website);
   }
 
   return (
@@ -73,18 +74,20 @@ export function RestaurantDetailScreen() {
         {restaurant.image ? (
           <Image source={restaurant.image} style={styles.hero} resizeMode="cover" />
         ) : (
-          <ImagePlaceholder theme={darkTheme} />
+          <RestaurantMonogram name={restaurant.name} size="large" />
         )}
 
         <Text style={styles.title}>{restaurant.name}</Text>
         <Text style={styles.tags}>{restaurant.tags.join(' • ')}</Text>
 
         <View style={styles.pillRow}>
-          <InfoPill
-            theme={darkTheme}
-            icon={<Ionicons name="star" size={16} color={darkTheme.starGold} />}
-            label={`${restaurant.rating.toFixed(1)} (${restaurant.reviewCount})`}
-          />
+          {restaurant.rating > 0 && (
+            <InfoPill
+              theme={darkTheme}
+              icon={<Ionicons name="star" size={16} color={darkTheme.starGold} />}
+              label={`${restaurant.rating.toFixed(1)} (${restaurant.reviewCount})`}
+            />
+          )}
           <InfoPill
             theme={darkTheme}
             icon={<Ionicons name="navigate-outline" size={16} color={darkTheme.text} />}
@@ -128,9 +131,9 @@ export function RestaurantDetailScreen() {
           <Text style={styles.detailText}>{restaurant.isOpenNow ? 'Open now' : 'Closed now'}</Text>
         </View>
 
-        {restaurant.yelpUrl && (
-          <Pressable style={styles.ctaButton} onPress={openOnYelp}>
-            <Text style={styles.ctaLabel}>View on Yelp</Text>
+        {restaurant.website && (
+          <Pressable style={styles.ctaButton} onPress={openWebsite}>
+            <Text style={styles.ctaLabel}>Visit website</Text>
           </Pressable>
         )}
       </ScrollView>

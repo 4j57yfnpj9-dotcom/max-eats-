@@ -6,119 +6,118 @@ export type SearchLocation =
 
 type SearchParams = SearchLocation & { openNow?: boolean };
 
-type YelpCategory = { alias: string; title: string };
-
-type YelpBusiness = {
-  id: string;
+// The shape of one place in Foursquare's answer (only the fields we ask for).
+type FoursquarePlace = {
+  fsq_place_id: string;
   name: string;
-  image_url?: string;
-  rating: number;
-  review_count: number;
+  latitude: number;
+  longitude: number;
   distance?: number;
-  price?: string;
-  url?: string;
-  display_phone?: string;
-  categories: YelpCategory[];
-  coordinates: { latitude: number; longitude: number };
-  location?: { display_address?: string[] };
-  hours?: { is_open_now: boolean }[];
+  location?: { formatted_address?: string; address?: string; locality?: string; region?: string };
+  categories?: { name: string }[];
+  tel?: string;
 };
 
+const BASE_URL = 'https://places-api.foursquare.com';
+const API_VERSION = '2025-06-17';
 const METERS_PER_MILE = 1609.344;
 
-const CATEGORY_TAG_MAP: Record<string, RestaurantTag> = {
-  vegetarian: 'Vegetarian',
-  vegan: 'Vegan',
-  gluten_free: 'Gluten Free',
-  organic_stores: 'Organic',
-};
+// Only "Pro" fields — these are covered by Foursquare's free monthly calls.
+// Rating, photos, price and hours are "Premium" fields that cost extra, so we
+// don't ask for them.
+const FIELDS = 'fsq_place_id,name,latitude,longitude,distance,location,categories,tel';
 
 function requireApiKey() {
-  const apiKey = process.env.EXPO_PUBLIC_YELP_API_KEY;
+  const apiKey = process.env.EXPO_PUBLIC_FOURSQUARE_API_KEY;
   if (!apiKey) {
     throw new Error(
-      'No Yelp API key found. Add EXPO_PUBLIC_YELP_API_KEY to .env.local and restart the app.'
+      'No Foursquare API key found. Add EXPO_PUBLIC_FOURSQUARE_API_KEY to .env.local and restart the app.'
     );
   }
   return apiKey;
 }
 
-function mapBusinessToRestaurant(business: YelpBusiness): Restaurant {
-  const tags = business.categories
-    .map((category) => CATEGORY_TAG_MAP[category.alias])
-    .filter((tag): tag is RestaurantTag => Boolean(tag));
-
+function foursquareHeaders(apiKey: string) {
   return {
-    id: business.id,
-    name: business.name,
-    tags: tags.length > 0 ? tags : ['Vegetarian'],
-    rating: business.rating,
-    reviewCount: business.review_count,
-    distanceMiles:
-      typeof business.distance === 'number'
-        ? Math.round((business.distance / METERS_PER_MILE) * 10) / 10
-        : 0,
-    isOpenNow: business.hours?.[0]?.is_open_now ?? true,
-    latitude: business.coordinates.latitude,
-    longitude: business.coordinates.longitude,
-    image: business.image_url ? { uri: business.image_url } : undefined,
-    address: business.location?.display_address?.join(', '),
-    phone: business.display_phone,
-    price: business.price,
-    yelpUrl: business.url,
+    Authorization: `Bearer ${apiKey}`,
+    'X-Places-Api-Version': API_VERSION,
+    Accept: 'application/json',
   };
 }
 
-// Native only — Yelp Fusion has no CORS headers, so it can't be called from
-// a browser at all (see restaurantFinder.web.ts). The key lives in
-// EXPO_PUBLIC_YELP_API_KEY (gitignored .env.local), same pattern as
-// mealGenerator.native.ts.
+// Turns Foursquare's place into the Restaurant shape the screens already use.
+function mapPlaceToRestaurant(place: FoursquarePlace): Restaurant {
+  const categoryNames = (place.categories ?? []).map((category) => category.name.toLowerCase());
+  const tags: RestaurantTag[] = [];
+  if (categoryNames.some((name) => name.includes('vegan'))) tags.push('Vegan');
+  if (categoryNames.some((name) => name.includes('vegetarian'))) tags.push('Vegetarian');
+
+  const location = place.location;
+  const address =
+    location?.formatted_address ??
+    [location?.address, location?.locality, location?.region].filter(Boolean).join(', ');
+
+  return {
+    id: place.fsq_place_id,
+    name: place.name,
+    tags: tags.length > 0 ? tags : ['Vegetarian'],
+    rating: 0, // not included on Foursquare's free plan
+    reviewCount: 0,
+    distanceMiles:
+      typeof place.distance === 'number'
+        ? Math.round((place.distance / METERS_PER_MILE) * 10) / 10
+        : 0,
+    isOpenNow: true, // hours are a paid field, so we can't know
+    latitude: place.latitude,
+    longitude: place.longitude,
+    address: address || undefined,
+    phone: place.tel,
+  };
+}
+
+async function readError(response: Response) {
+  return new Error(`Foursquare request failed (${response.status}).`);
+}
+
+// Native only — the web build uses restaurantFinder.web.ts. The key lives in
+// EXPO_PUBLIC_FOURSQUARE_API_KEY (gitignored .env.local).
 //
-// Accepts either device coordinates or a free-text location — Yelp geocodes
-// the text itself, so a typed address needs no separate geocoding step.
+// Accepts either device coordinates or a typed place ("Chicago, IL") —
+// Foursquare finds the city itself via the `near` parameter.
 export async function searchRestaurants(searchParams: SearchParams): Promise<Restaurant[]> {
   const apiKey = requireApiKey();
 
   const params = new URLSearchParams({
-    categories: 'vegetarian,vegan',
+    query: 'vegetarian',
     limit: '20',
-    sort_by: 'best_match',
+    fields: FIELDS,
   });
   if ('location' in searchParams) {
-    params.set('location', searchParams.location);
+    params.set('near', searchParams.location);
   } else {
-    params.set('latitude', String(searchParams.latitude));
-    params.set('longitude', String(searchParams.longitude));
+    params.set('ll', `${searchParams.latitude},${searchParams.longitude}`);
   }
   if (searchParams.openNow) params.set('open_now', 'true');
 
-  const response = await fetch(`https://api.yelp.com/v3/businesses/search?${params.toString()}`, {
-    headers: { Authorization: `Bearer ${apiKey}` },
+  const response = await fetch(`${BASE_URL}/places/search?${params.toString()}`, {
+    headers: foursquareHeaders(apiKey),
   });
+  if (!response.ok) throw await readError(response);
 
-  if (!response.ok) {
-    throw new Error(`Yelp request failed (${response.status}).`);
-  }
-
-  const data = (await response.json()) as { businesses?: YelpBusiness[] };
-  return (data.businesses ?? []).map(mapBusinessToRestaurant);
+  const data = (await response.json()) as { results?: FoursquarePlace[] };
+  return (data.results ?? []).map(mapPlaceToRestaurant);
 }
 
-// Business Details returns everything Search does plus address, phone,
-// price, a link to the Yelp page, and real open/closed hours — fetched
-// lazily per-restaurant (on RestaurantDetailScreen) rather than for every
-// search result, since it's a separate call against Yelp's rate limit.
+// Fetches one place's details when a restaurant is opened.
 export async function getRestaurantDetails(id: string): Promise<Restaurant> {
   const apiKey = requireApiKey();
 
-  const response = await fetch(`https://api.yelp.com/v3/businesses/${id}`, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-  });
+  const response = await fetch(
+    `${BASE_URL}/places/${encodeURIComponent(id)}?fields=${FIELDS}`,
+    { headers: foursquareHeaders(apiKey) }
+  );
+  if (!response.ok) throw await readError(response);
 
-  if (!response.ok) {
-    throw new Error(`Yelp request failed (${response.status}).`);
-  }
-
-  const business = (await response.json()) as YelpBusiness;
-  return mapBusinessToRestaurant(business);
+  const place = (await response.json()) as FoursquarePlace;
+  return mapPlaceToRestaurant(place);
 }

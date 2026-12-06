@@ -18,6 +18,7 @@ export function Chip({ label, theme, selected = false, onPress }: ChipProps) {
         styles.base,
         {
           backgroundColor: selected ? theme.accent : theme.card,
+          borderColor: selected ? theme.accent : theme.border,
           opacity: pressed ? 0.7 : 1,
         },
       ]}
@@ -39,5 +40,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });

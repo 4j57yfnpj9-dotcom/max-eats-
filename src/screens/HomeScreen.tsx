@@ -9,7 +9,7 @@ import { darkTheme, fontFamily, radius, spacing } from '../theme';
 import { getGreeting } from '../utils/getGreeting';
 import { todaysRecommendation, quickPickTags, Tag } from '../data/recipes';
 import { exploreCategories } from '../data/categories';
-import { RecipeCard } from '../components/RecipeCard';
+import { HeroRecipeCard } from '../components/HeroRecipeCard';
 import { QuickPickTile } from '../components/QuickPickTile';
 import { CategoryCard } from '../components/CategoryCard';
 import { Chip } from '../components/Chip';
@@ -164,14 +164,14 @@ export function HomeScreen() {
           </View>
         )}
 
-        <Text style={styles.sectionTitle}>Today's Recommendation</Text>
-        <RecipeCard
-          recipe={todaysRecommendation}
-          theme={darkTheme}
-          onPress={() =>
-            navigation.navigate('RecipeDetail', { recipeId: todaysRecommendation.id })
-          }
-        />
+        <View style={styles.heroWrap}>
+          <HeroRecipeCard
+            recipe={todaysRecommendation}
+            onPress={() =>
+              navigation.navigate('RecipeDetail', { recipeId: todaysRecommendation.id })
+            }
+          />
+        </View>
 
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Quick Picks</Text>
@@ -300,9 +300,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: darkTheme.card,
+    borderColor: darkTheme.border,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 2,
     marginTop: spacing.lg,
     gap: spacing.sm,
   },
@@ -311,6 +313,9 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.body,
     fontSize: 16,
     color: darkTheme.text,
+  },
+  heroWrap: {
+    marginTop: spacing.lg,
   },
   sectionTitle: {
     fontFamily: fontFamily.headingBold,
