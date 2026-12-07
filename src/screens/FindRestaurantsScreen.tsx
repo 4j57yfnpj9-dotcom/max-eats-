@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -45,7 +45,8 @@ const sortMenuOptions: { value: SortOption; label: string }[] = [
 // can't get a real device location (permission denied, or an error).
 const CINCINNATI = { latitude: 39.1031, longitude: -84.512 };
 
-type FallbackReason = 'web' | 'no-key' | 'error' | null;
+// 'not-found' = the typed city couldn't be searched (typo, or unknown place).
+type FallbackReason = 'web' | 'no-key' | 'error' | 'not-found' | null;
 
 function sortRestaurants(list: Restaurant[], sortBy: SortOption | null) {
   if (!sortBy) return list;
@@ -55,7 +56,10 @@ function sortRestaurants(list: Restaurant[], sortBy: SortOption | null) {
   return sorted;
 }
 
-function describeFallback(reason: FallbackReason) {
+function describeFallback(reason: FallbackReason, place: string) {
+  if (reason === 'not-found') {
+    return `Couldn't find restaurants near "${place}". Check the spelling, or try "City, State".`;
+  }
   if (reason === 'web') {
     return 'Sample restaurants — live search works in the mobile app.';
   }
@@ -88,25 +92,46 @@ export function FindRestaurantsScreen() {
   const [liveOpenNowResults, setLiveOpenNowResults] = useState<Restaurant[] | null>(null);
   const [fallbackReason, setFallbackReason] = useState<FallbackReason>(null);
 
+  // The place name of the last search that actually ran. If the text box
+  // differs from this, the user has typed a new place that hasn't been
+  // searched yet — so we show a search button instead of the GPS button.
+  const [lastSearchedLabel, setLastSearchedLabel] = useState('Cincinnati, OH');
+  const lastSearchedRef = useRef('Cincinnati, OH');
+  const hasUnsearchedText =
+    locationLabel.trim().length > 0 && locationLabel.trim() !== lastSearchedLabel;
+
+  // "Latest request wins": every new search (typed or GPS) gets a number.
+  // A slow GPS lookup that finishes AFTER the user typed a city sees that
+  // its number is out of date and doesn't overwrite the user's search.
+  const latestRequestId = useRef(0);
+
+  function markSearched(label: string) {
+    lastSearchedRef.current = label;
+    setLastSearchedLabel(label);
+  }
+
   async function refreshLocation() {
+    const requestId = ++latestRequestId.current;
     setIsLocating(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') return;
 
       const position = await Location.getCurrentPositionAsync({});
+      if (requestId !== latestRequestId.current) return; // user searched something newer
       setSearchTarget({
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
       });
 
+      let label = 'Current Location';
       if (Platform.OS !== 'web') {
         const [place] = await Location.reverseGeocodeAsync(position.coords);
-        const label = [place?.city, place?.region].filter(Boolean).join(', ');
-        setLocationLabel(label || 'Current Location');
-      } else {
-        setLocationLabel('Current Location');
+        label = [place?.city, place?.region].filter(Boolean).join(', ') || label;
       }
+      if (requestId !== latestRequestId.current) return;
+      setLocationLabel(label);
+      markSearched(label);
     } catch {
       // Keep whatever location was already in state (device location, or Cincinnati).
     } finally {
@@ -116,7 +141,12 @@ export function FindRestaurantsScreen() {
 
   function handleLocationSubmit() {
     const query = locationLabel.trim();
-    if (!query) return;
+    // Skip empty text, and skip if this exact place was just searched
+    // (closing the keyboard and pressing Search can both fire at once).
+    if (!query || query === lastSearchedRef.current) return;
+    latestRequestId.current++; // makes any in-progress GPS lookup out of date
+    setIsLocating(false);
+    markSearched(query);
     setSearchTarget({ location: query });
   }
 
@@ -144,7 +174,9 @@ export function FindRestaurantsScreen() {
             ? 'web'
             : error instanceof Error && error.message.includes('API key')
               ? 'no-key'
-              : 'error'
+              : 'location' in searchTarget
+                ? 'not-found' // a typed place failed — say so, don't show sample data
+                : 'error'
         );
       })
       .finally(() => {
@@ -165,8 +197,12 @@ export function FindRestaurantsScreen() {
       .catch(() => {});
   }, [activeFilter, searchTarget, fallbackReason, liveOpenNowResults]);
 
-  const usingSampleData = fallbackReason !== null;
-  const baseList = usingSampleData
+  // Sample restaurants only stand in when live search isn't possible at all —
+  // never when a typed city wasn't found (that would look like "nothing changed").
+  const usingSampleData = fallbackReason !== null && fallbackReason !== 'not-found';
+  const baseList: Restaurant[] = fallbackReason === 'not-found'
+    ? []
+    : usingSampleData
     ? sampleRestaurants
     : activeFilter === 'Open Now'
       ? (liveOpenNowResults ?? liveResults ?? sampleRestaurants)
@@ -232,15 +268,27 @@ export function FindRestaurantsScreen() {
             value={locationLabel}
             onChangeText={setLocationLabel}
             onSubmitEditing={handleLocationSubmit}
+            onEndEditing={handleLocationSubmit} // also search when the keyboard is closed
             returnKeyType="search"
+            autoCorrect={false}
             placeholderTextColor={darkTheme.textMuted}
             style={styles.locationInput}
           />
-          <Pressable style={styles.locateButton} onPress={refreshLocation} hitSlop={8}>
+          {/* One button, two jobs: "search this place" while there's new
+              text in the box, otherwise "use my current location". */}
+          <Pressable
+            style={styles.locateButton}
+            onPress={hasUnsearchedText ? handleLocationSubmit : refreshLocation}
+            hitSlop={8}
+          >
             {isLocating ? (
               <ActivityIndicator size="small" color={darkTheme.card} />
             ) : (
-              <Ionicons name="navigate" size={16} color={darkTheme.card} />
+              <Ionicons
+                name={hasUnsearchedText ? 'search' : 'navigate'}
+                size={16}
+                color={darkTheme.card}
+              />
             )}
           </Pressable>
         </View>
@@ -257,10 +305,10 @@ export function FindRestaurantsScreen() {
           ))}
         </View>
 
-        {usingSampleData && (
+        {fallbackReason && (
           <View style={styles.fallbackBanner}>
             <Ionicons name="information-circle-outline" size={16} color={darkTheme.accentBright} />
-            <Text style={styles.fallbackNote}>{describeFallback(fallbackReason)}</Text>
+            <Text style={styles.fallbackNote}>{describeFallback(fallbackReason, lastSearchedLabel)}</Text>
           </View>
         )}
 
