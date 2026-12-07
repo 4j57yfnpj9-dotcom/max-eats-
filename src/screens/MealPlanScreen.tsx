@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { HomeStackParamList } from '../navigation/HomeStackNavigator';
-import { recipes } from '../data/recipes';
+import { recipes, Recipe } from '../data/recipes';
 import { darkTheme, palette, fontFamily, radius, spacing } from '../theme';
 import {
   DayKey,
@@ -17,6 +17,9 @@ import {
   weekDays,
 } from '../context/MealPlanContext';
 import { useGroceryList } from '../context/GroceryListContext';
+import { useUserProfile } from '../context/UserProfileContext';
+import { useFavorites } from '../context/FavoritesContext';
+import { REASON_LABELS, reasonsFor } from '../utils/mealScoring';
 import { PressableScale } from '../components/PressableScale';
 import { ImagePlaceholder } from '../components/ImagePlaceholder';
 import { RecipePickerModal } from '../components/RecipePickerModal';
@@ -29,6 +32,35 @@ const SLOT_INFO: Record<MealSlot, { label: string; icon: keyof typeof Ionicons.g
   dinner: { label: 'Dinner', icon: 'moon-outline' },
 };
 
+// A small label under a planned meal explaining why it's a good pick,
+// e.g. "One of your favorites". Shows nothing if no reason applies.
+function ReasonChip({
+  recipe,
+  slot,
+  day,
+  favoriteRecipeIds,
+}: {
+  recipe: Recipe;
+  slot: MealSlot;
+  day: DayKey;
+  favoriteRecipeIds: string[];
+}) {
+  const [reason] = reasonsFor(recipe, {
+    slot,
+    isWeeknight: !['sat', 'sun'].includes(day),
+    isSunday: day === 'sun',
+    favoriteRecipeIds,
+  });
+  if (!reason) return null;
+  const label = REASON_LABELS[reason];
+  return (
+    <View style={styles.reasonChip}>
+      <Ionicons name={label.icon} size={11} color={darkTheme.accentBright} />
+      <Text style={styles.reasonText}>{label.text}</Text>
+    </View>
+  );
+}
+
 function findRecipe(id?: string) {
   return id ? recipes.find((recipe) => recipe.id === id) : undefined;
 }
@@ -37,6 +69,10 @@ export function MealPlanScreen() {
   const navigation = useNavigation<MealPlanNavigationProp>();
   const { plan, plannedCount, setMeal, removeMeal, autoFillWeek, clearWeek } = useMealPlan();
   const { items, addIngredients } = useGroceryList();
+  const { dietaryPreferences } = useUserProfile();
+  const { favoriteRecipeIds } = useFavorites();
+  // Only these two affect recipes (all recipes are vegetarian; organic isn't tracked).
+  const planningDiets = dietaryPreferences.filter((tag) => tag === 'Vegan' || tag === 'Gluten Free');
 
   const todayKey = getTodayKey();
   const [selectedDay, setSelectedDay] = useState<DayKey>(todayKey);
@@ -83,7 +119,7 @@ export function MealPlanScreen() {
   // Full week -> start over with a fresh random week.
   function handleAutoPlan() {
     if (weekIsFull) clearWeek();
-    autoFillWeek();
+    autoFillWeek({ dietaryPreferences, favoriteRecipeIds });
   }
 
   return (
@@ -105,6 +141,16 @@ export function MealPlanScreen() {
         </Text>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+        </View>
+
+        {/* Tells the user what "Plan my week" is basing its picks on. */}
+        <View style={styles.personalNote}>
+          <Ionicons name="sparkles-outline" size={14} color={darkTheme.accentBright} />
+          <Text style={styles.personalNoteText}>
+            {planningDiets.length > 0
+              ? `Picks are ${planningDiets.join(' & ')} and favor your saved recipes.`
+              : 'Picks favor your saved recipes. Set dietary preferences in Profile.'}
+          </Text>
         </View>
 
         {/* Day picker: one pill per day, today gets a little dot. */}
@@ -182,6 +228,12 @@ export function MealPlanScreen() {
                     {recipe.title}
                   </Text>
                   <Text style={styles.recipeMeta}>{recipe.minutes} min</Text>
+                  <ReasonChip
+                    recipe={recipe}
+                    slot={slot}
+                    day={selectedDay}
+                    favoriteRecipeIds={favoriteRecipeIds}
+                  />
                 </View>
                 <View style={styles.slotActions}>
                   <Pressable onPress={() => setPickingSlot(slot)} hitSlop={6} style={styles.iconButton}>
@@ -405,6 +457,34 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: darkTheme.text,
     marginTop: 2,
+  },
+  personalNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: spacing.sm,
+  },
+  personalNoteText: {
+    flex: 1,
+    fontFamily: fontFamily.body,
+    fontSize: 12,
+    color: darkTheme.textMuted,
+  },
+  reasonChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 6,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: radius.pill,
+    backgroundColor: darkTheme.accentSoft,
+  },
+  reasonText: {
+    fontFamily: fontFamily.bodyMedium,
+    fontSize: 11,
+    color: darkTheme.accentBright,
   },
   recipeMeta: {
     fontFamily: fontFamily.body,

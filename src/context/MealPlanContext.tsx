@@ -1,6 +1,8 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { recipes } from '../data/recipes';
+import { RestaurantTag } from '../data/restaurants';
+import { pickRecipe } from '../utils/mealScoring';
 
 // The three meals we plan for each day. (Snacks/desserts can come later.)
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner';
@@ -32,8 +34,15 @@ type MealPlanContextValue = {
   plannedCount: number; // how many of the 21 slots are filled
   setMeal: (day: DayKey, slot: MealSlot, recipeId: string) => void;
   removeMeal: (day: DayKey, slot: MealSlot) => void;
-  autoFillWeek: () => void;
+  autoFillWeek: (personalization: Personalization) => void;
   clearWeek: () => void;
+};
+
+// What the planner needs to know about the user to personalize picks.
+// Passed in by the screen, so this file doesn't depend on other contexts.
+export type Personalization = {
+  dietaryPreferences: RestaurantTag[];
+  favoriteRecipeIds: string[];
 };
 
 const MealPlanContext = createContext<MealPlanContextValue | null>(null);
@@ -41,10 +50,11 @@ const MealPlanContext = createContext<MealPlanContextValue | null>(null);
 const STORAGE_KEY = 'verdant.mealPlan';
 export const TOTAL_SLOTS = weekDays.length * mealSlots.length; // 21
 
-// Fills every empty slot with a random recipe of the right meal type,
-// avoiding repeats within the week where possible. Slots the user already
-// picked are left alone.
-function fillEmptySlots(current: WeekPlan): WeekPlan {
+// Fills every empty slot with a personalized pick (see utils/mealScoring.ts):
+// matches the user's diet, favors their favorites and quick weeknight
+// dinners, and avoids repeats where possible. Slots the user already picked
+// are left alone.
+function fillEmptySlots(current: WeekPlan, personalization: Personalization): WeekPlan {
   const next: WeekPlan = {};
   const used = new Set<string>();
   for (const day of weekDays) {
@@ -59,10 +69,18 @@ function fillEmptySlots(current: WeekPlan): WeekPlan {
     for (const slot of mealSlots) {
       if (next[day.key]![slot]) continue;
       const options = recipes.filter((recipe) => recipe.category === slot);
-      const fresh = options.filter((recipe) => !used.has(recipe.id));
-      const pool = fresh.length > 0 ? fresh : options;
-      if (pool.length === 0) continue;
-      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const pick = pickRecipe(
+        options,
+        {
+          slot,
+          isWeeknight: !['sat', 'sun'].includes(day.key),
+          isSunday: day.key === 'sun',
+          favoriteRecipeIds: personalization.favoriteRecipeIds,
+        },
+        used,
+        personalization.dietaryPreferences
+      );
+      if (!pick) continue; // nothing matches this diet for this meal
       next[day.key]![slot] = pick.id;
       used.add(pick.id);
     }
@@ -111,7 +129,7 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
           delete dayPlan[slot];
           return { ...prev, [day]: dayPlan };
         }),
-      autoFillWeek: () => setPlan((prev) => fillEmptySlots(prev)),
+      autoFillWeek: (personalization) => setPlan((prev) => fillEmptySlots(prev, personalization)),
       clearWeek: () => setPlan({}),
     };
   }, [plan]);
